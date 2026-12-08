@@ -1,20 +1,25 @@
 #!/bin/bash -i
-set -e
+set -euo pipefail
 
-read -p "This will delete your priv_validator_key and wallet. Continue (y)? " -n 1 -r
+NODE_HOME="${NODE_HOME:-$HOME/.cardchain-testnet15}"
+
+echo "This stops cosmovisor.service and deletes the cardtestnet-15 node directory:"
+echo "  $NODE_HOME"
+echo "That directory contains this node's priv_validator_key.json. Back it up first if you run a validator."
+echo "Wallet keyrings in other directories (e.g. $HOME/.cardchaind) are NOT touched."
+read -p "Continue (y)? " -n 1 -r
 echo ""
-if [[ ! $REPLY =~ ^[Yy]$ ]]
-then
-    [[ "$0" = "$BASH_SOURCE" ]] && exit 1 || return 1
+if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+	exit 1
 fi
 
-echo "Stopping/Removing Service"
-sudo systemctl stop cosmovisor.service
-sudo rm /etc/systemd/system/cosmovisor.service
+echo "Stopping/Removing service"
+sudo systemctl stop cosmovisor.service || true
+sudo systemctl disable cosmovisor.service || true
+sudo rm -f /etc/systemd/system/cosmovisor.service
+sudo systemctl daemon-reload
 
-echo "Deleting .Cardchain folder"
-sudo rm -r $HOME/.cardchaind/
+echo "Deleting $NODE_HOME"
+rm -r "$NODE_HOME"
 
-echo "Deleting binary"
-sudo rm /go/bin/cardchaind
-
+echo "The cardchaind binary in $HOME/go/bin was kept."
